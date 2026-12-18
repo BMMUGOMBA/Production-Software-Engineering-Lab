@@ -16,7 +16,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(
 builder.Services.AddIdentityApiEndpoints<ApplicationUser>(
     options =>
     {
-        options.Password.RequiredLength =12;
+        options.Password.RequiredLength =16;
         options.Lockout.MaxFailedAccessAttempts = 5;
         options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
     }
@@ -60,6 +60,25 @@ app.MapGet("/api/whoami", (ClaimsPrincipal user) =>
     {
         UserId = user.FindFirstValue(
             ClaimTypes.NameIdentifier)
+    });
+})
+.RequireAuthorization();
+
+app.MapGet("/api/account/status", async (
+    ClaimsPrincipal principal,
+    UserManager<ApplicationUser> userManager) =>
+{
+    var user = await userManager.GetUserAsync(principal);
+
+    if (user is null)
+    {
+        return Results.Unauthorized();
+    }
+
+    return Results.Ok(new
+    {
+        user.EmailConfirmed,
+        user.TwoFactorEnabled
     });
 })
 .RequireAuthorization();
