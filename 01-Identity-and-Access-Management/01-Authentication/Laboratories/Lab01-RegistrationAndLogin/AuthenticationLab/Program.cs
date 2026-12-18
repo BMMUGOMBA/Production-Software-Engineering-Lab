@@ -53,4 +53,14 @@ app.MapGet("/api/health",() =>
     });
 })
 .AllowAnonymous();
+
+app.MapGet("/api/whoami", (ClaimsPrincipal user) =>
+{
+    return Results.Ok(new
+    {
+        UserId = user.FindFirstValue(
+            ClaimTypes.NameIdentifier)
+    });
+})
+.RequireAuthorization();
 app.Run();
