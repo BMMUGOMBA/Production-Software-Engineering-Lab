@@ -1,50 +1,41 @@
+
 using AuthenticationLab.Data;
 using AuthenticationLab.Models;
+using AuthenticationLab.Extensions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Database configuration
 builder.Services.AddDbContext<ApplicationDbContext>(
     options => options.UseSqlite(
-        builder.Configuration.GetConnectionString("DefaultConnection")
+        builder.Configuration.GetConnectionString(
+            "DefaultConnection")
     )
 );
 
-builder.Services.AddIdentityApiEndpoints<ApplicationUser>(
-    options =>
-    {
-        options.Password.RequiredLength =16;
-        options.Lockout.MaxFailedAccessAttempts = 5;
-        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
-    }
-)
-.AddEntityFrameworkStores<ApplicationDbContext>();
+// Identity configuration
+builder.Services.AddApplicationIdentity(
+    builder.Configuration
+);
 
 builder.Services.AddAuthorization();
+
 var app = builder.Build();
+
+// Middleware pipeline
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 
+// Identity API endpoints
 app.MapGroup("/api/auth")
     .MapIdentityApi<ApplicationUser>();
 
-app.MapGet("/api/profile", (ClaimsPrincipal user) =>
-{
-    return Results.Ok(new
-    {
-        UserId = user.FindFirstValue(
-            ClaimTypes.NameIdentifier),
-        Email = user.FindFirstValue(
-            ClaimTypes.Email)
-    });
-})
-.RequireAuthorization();
-
-app.MapGet("/api/health",() =>
+// Public health endpoint
+app.MapGet("/api/health", () =>
 {
     return Results.Ok(new
     {
@@ -54,6 +45,21 @@ app.MapGet("/api/health",() =>
 })
 .AllowAnonymous();
 
+// Authenticated profile
+app.MapGet("/api/profile", (ClaimsPrincipal user) =>
+{
+    return Results.Ok(new
+    {
+        UserId = user.FindFirstValue(
+            ClaimTypes.NameIdentifier),
+
+        Email = user.FindFirstValue(
+            ClaimTypes.Email)
+    });
+})
+.RequireAuthorization();
+
+// Authenticated user identifier
 app.MapGet("/api/whoami", (ClaimsPrincipal user) =>
 {
     return Results.Ok(new
@@ -64,6 +70,7 @@ app.MapGet("/api/whoami", (ClaimsPrincipal user) =>
 })
 .RequireAuthorization();
 
+// Account security status
 app.MapGet("/api/account/status", async (
     ClaimsPrincipal principal,
     UserManager<ApplicationUser> userManager) =>
@@ -82,4 +89,5 @@ app.MapGet("/api/account/status", async (
     });
 })
 .RequireAuthorization();
+
 app.Run();
