@@ -91,3 +91,8 @@ app.MapGet("/api/account/status", async (
 .RequireAuthorization();
 
 app.Run();
+
+
+public partial class Program
+{
+}
