@@ -44,4 +44,13 @@ app.MapGet("/api/profile", (ClaimsPrincipal user) =>
 })
 .RequireAuthorization();
 
+app.MapGet("/api/health",() =>
+{
+    return Results.Ok(new
+    {
+        Status = "Healthy",
+        Service = "AuthenticationLab"
+    });
+})
+.AllowAnonymous();
 app.Run();
