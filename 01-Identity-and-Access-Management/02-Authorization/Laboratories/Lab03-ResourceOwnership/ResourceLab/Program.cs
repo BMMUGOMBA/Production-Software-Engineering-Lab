@@ -6,6 +6,8 @@ using ClaimsLab.Data;
 using ClaimsLab.Models;
 using ClaimsLab.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authentication.BearerToken;
+using Microsoft.AspNetCore.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -76,6 +78,17 @@ builder.Services.AddAuthorization(options =>
 builder.Services.AddSingleton<
     IAuthorizationHandler,
     DocumentOwnerHandler>();
+
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.Configure<BearerTokenOptions>(
+        IdentityConstants.BearerScheme,
+        options =>
+        {
+            options.BearerTokenExpiration =
+                TimeSpan.FromHours(1);
+        });
+}
 
 var app = builder.Build();
 
